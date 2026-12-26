@@ -11,7 +11,7 @@ export default function MonitorChart({ history, mode }: { history: Sample[]; mod
 
   useEffect(() => {
     if (!canvas.current || !history.length) return
-    const color = availability ? '#49d5bc' : '#4ab5ff'
+    const color = availability ? '#49d5bc' : '#D3B48A'
     const chart = new Chart(canvas.current, {
       type: 'line',
       data: {
@@ -38,11 +38,11 @@ export default function MonitorChart({ history, mode }: { history: Sample[]; mod
           },
         },
         scales: {
-          x: { ticks: { color: '#a5b8ce', autoSkip: true, maxTicksLimit: 5, maxRotation: 0 }, grid: { display: false } },
+          x: { ticks: { color: '#C9BBAA', autoSkip: true, maxTicksLimit: 5, maxRotation: 0 }, grid: { display: false } },
           y: {
             beginAtZero: true, max: availability ? 100 : undefined,
-            ticks: { color: '#a5b8ce', stepSize: availability ? 100 : undefined, callback: value => value + (availability ? '%' : ' ms') },
-            grid: { color: '#24364e' },
+            ticks: { color: '#C9BBAA', stepSize: availability ? 100 : undefined, callback: value => value + (availability ? '%' : ' ms') },
+            grid: { color: '#45382D' },
           },
         },
       },

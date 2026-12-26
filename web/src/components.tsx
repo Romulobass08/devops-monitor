@@ -7,7 +7,7 @@ export const Button = styled.button`
   border: 1px solid transparent;
   border-radius: 9px;
   background: ${({ theme }) => theme.brand};
-  color: white;
+  color: #171513;
   font-weight: 650;
   cursor: pointer;
   &:hover { background: ${({ theme }) => theme.hover}; }
@@ -54,8 +54,8 @@ const Dialog = styled.dialog`
   padding: 24px;
   max-width: min(520px, calc(100% - 32px));
   color: ${({ theme }) => theme.ink};
-  background: #101d31;
-  &::backdrop { background: #040a16ce; }
+  background: #24201C;
+  &::backdrop { background: #100D0BCC; }
   p { margin: 12px 0 20px; }
 `
 

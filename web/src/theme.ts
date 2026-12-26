@@ -1,15 +1,15 @@
 import { createGlobalStyle } from 'styled-components'
 
 export const theme = {
-  bg: '#080f1d',
-  surface: '#111d31',
-  ink: '#edf6ff',
-  muted: '#adbed4',
-  line: '#304660',
-  brand: '#15558a',
-  hover: '#1c6097',
-  dark: '#0c1728',
-  accent: '#15304e',
+  bg: '#171513',
+  surface: '#24201C',
+  ink: '#F5F0E9',
+  muted: '#C9BBAA',
+  line: '#45382D',
+  brand: '#B49A76',
+  hover: '#E2D3BB',
+  dark: '#1C1917',
+  accent: '#312A24',
   danger: '#ffc0c8',
   dangerBg: '#402031',
   radius: '14px',
@@ -37,6 +37,6 @@ export const GlobalStyle = createGlobalStyle`
   }
   h1 { line-height: 1.12; letter-spacing: -.04em; }
   button, input { font: inherit; }
-  a { color: #8bdfff; text-underline-offset: 3px; }
-  :focus-visible { outline: 3px solid #79dbff; outline-offset: 3px; }
+  a { color: #E2D3BB; text-underline-offset: 3px; }
+  :focus-visible { outline: 3px solid #E2D3BB; outline-offset: 3px; }
 `
