@@ -43,12 +43,16 @@ try {
     }
     $swagger = Invoke-WebRequest "$origem/api/openapi.json" -UseBasicParsing -TimeoutSec 30 -MaximumRedirection 0
     if (-not ($swagger.Content | ConvertFrom-Json).openapi) { throw 'Contrato OpenAPI nao confirmado.' }
-    $demo = Invoke-RestMethod "$origem/api/demo" -TimeoutSec 30 -MaximumRedirection 0
-    $snapshot = $demo.resultado[0]
-    if ($demo.status -ne $true -or -not $snapshot.summary -or -not $snapshot.history.Count -or -not $snapshot.incidents.Count) {
-        throw 'Painel ficticio, historico e incidentes nao confirmados.'
+    try {
+        Invoke-WebRequest "$origem/api/demo" -UseBasicParsing -TimeoutSec 30 -MaximumRedirection 0 | Out-Null
+        throw 'O backend ainda serve uma demonstracao publica.'
+    } catch {
+        if (-not $_.Exception.Response -or [int]$_.Exception.Response.StatusCode -ne 404) { throw 'Rota publica da API nao bloqueada.' }
     }
-    if (-not @($snapshot.incidents | Where-Object { $_.recuperadoEm }).Count) { throw 'Recuperacao ficticia nao confirmada.' }
+    if ($Etapa -eq 'Frontend') {
+        $demo = Invoke-WebRequest "$OrigemWeb/demo" -UseBasicParsing -TimeoutSec 30 -MaximumRedirection 0
+        if ($demo.StatusCode -ne 200 -or $demo.Headers['Content-Type'] -notmatch 'text/html') { throw 'Vitrine estatica indisponivel.' }
+    }
     foreach ($check in @(@{ Path='monitor'; Method='Get' }, @{ Path='servicos'; Method='Post' })) {
         try {
             $request = @{ Uri="$origem/api/$($check.Path)"; UseBasicParsing=$true; Method=$check.Method; TimeoutSec=30; MaximumRedirection=0 }
