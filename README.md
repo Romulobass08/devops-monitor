@@ -46,3 +46,11 @@ Mantenha o agendador desligado nos testes. A integração grava resultados simul
 A rota `/demo` mostra dados fictícios em modo somente leitura. Durante a inicialização, o frontend faz até seis tentativas de leitura e oferece **Tentar novamente** após uma indisponibilidade persistente. A demonstração não exige Redis, cadastro nem agendador ativo. O agendador fica desligado no perfil público.
 
 O manifesto `publication.json` integra o projeto ao provisionador central. A publicação requer um projeto Vercel Hobby vinculado, cotas confirmadas, acesso ao cofre DPAPI e CI aprovado. [Roteiro](docs/DEPLOYMENT.md)
+
+## Central de operações
+
+A visão operacional e a demonstração usam o mesmo layout NOC escuro. Disponibilidade e latência médias se referem às últimas 24 horas. As contagens de serviços usam os itens listados pela API e a de incidentes ativos considera os 50 registros mais recentes. Os gráficos representam verificações individuais, com os valores também disponíveis na tabela.
+
+Abra **Conheça o sistema** para uma visita guiada pelos indicadores, serviços e incidentes. Em **Como funciona**, a explicação separa os componentes operacionais do snapshot fictício. A simulação de queda e recuperação executa apenas mudanças de estado no navegador, sem escrever na API ou disparar sondagens.
+
+A demo em `/demo` usa a recuperação progressiva já aplicada às leituras públicas. O acesso operacional em `/dashboard` usa a sessão existente, sinaliza o estado do Socket.IO e mantém os controles administrativos restritos.

@@ -52,9 +52,10 @@ const Dialog = styled.dialog`
   border: 1px solid ${({ theme }) => theme.line};
   border-radius: ${({ theme }) => theme.radius};
   padding: 24px;
-  max-width: min(420px, calc(100% - 32px));
+  max-width: min(520px, calc(100% - 32px));
   color: ${({ theme }) => theme.ink};
-  &::backdrop { background: #142b2799; }
+  background: #101d31;
+  &::backdrop { background: #040a16ce; }
   p { margin: 12px 0 20px; }
 `
 

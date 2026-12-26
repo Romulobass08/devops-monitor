@@ -15,7 +15,7 @@
     "seed": "tsx scripts/seed.ts",
     "test:integration": "tsx --test scripts/*.integration.ts",
     "start": "node dist/api/server.js",
-    "test": "tsx --test api/*.test.ts"
+    "test": "tsx --test api/*.test.ts web/src/pages/*.test.ts"
   },
   "dependencies": {
     "axios": "^1.13.0",

@@ -1,3 +1,4 @@
+import { Icon } from './Icon.js'
 import { Monitor } from './pages/Monitor.js'
 import { useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -45,7 +46,7 @@ const Card = styled.section`
 const Intro = styled(Card)`
   flex: 1 1 265px;
   justify-content: center;
-  color: ${({ theme }) => theme.dark};
+  color: ${({ theme }) => theme.ink};
   background: ${({ theme }) => theme.accent};
   h2 { font-size: clamp(1.45rem, 3vw, 2.15rem); line-height: 1.2; }
 `
@@ -117,7 +118,8 @@ function AccessForm({ signup = false }: { signup?: boolean }) {
   return (
     <AuthLayout>
       <Intro as="aside">
-        <h2>Ambiente de desenvolvimento</h2>
+        <Icon name="pulse" size={44} />
+        <h2>Central de operações</h2>
         <p>Acompanhe disponibilidade, latência e incidentes dos seus serviços.</p>
       </Intro>
       <FormCard>
@@ -142,7 +144,7 @@ function AccessForm({ signup = false }: { signup?: boolean }) {
 
 function ProtectedRoute() {
   const auth = useAuth()
-  if (auth.loading || auth.restoreError) return <SessionStatus />
+  if (auth.loading || auth.restoreError) return <Main><SessionStatus /></Main>
   return auth.user ? <Outlet /> : <Navigate to="/login" replace />
 }
 
@@ -152,17 +154,16 @@ function App() {
       <GlobalStyle />
       <BrowserRouter>
         <AuthProvider>
-          <Header><Link to="/">DevOps Monitor</Link></Header>
-          <Main>
-            <Routes>
-              <Route path="/" element={<Navigate to="/login" replace />} />
-              <Route path="/demo" element={<Monitor key="demo" demo />} />
+          <Routes>
+            <Route path="/" element={<Navigate to="/login" replace />} />
+            <Route path="/demo" element={<Monitor key="demo" demo />} />
+            <Route element={<ProtectedRoute />}><Route path="/dashboard" element={<Monitor />} /></Route>
+            <Route element={<><Header><Link to="/"><Icon name="pulse" /> DevOps Monitor</Link></Header><Main><Outlet /></Main></>}>
               <Route path="/login" element={<AccessForm key="login" />} />
               <Route path="/cadastro" element={showSignup ? <AccessForm key="signup" signup /> : <Navigate to="/login" replace />} />
-              <Route element={<ProtectedRoute />}><Route path="/dashboard" element={<Monitor />} /></Route>
               <Route path="*" element={<Card><h1>Página não encontrada</h1><Link to="/">Voltar ao início</Link></Card>} />
-            </Routes>
-          </Main>
+            </Route>
+          </Routes>
         </AuthProvider>
       </BrowserRouter>
     </ThemeProvider>

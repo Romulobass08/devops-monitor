@@ -1,50 +1,29 @@
-import { demoPreparing, isTemporaryReadError, readDemo } from '../demo-read.js'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { io } from 'socket.io-client'
-import { Chart, CategoryScale, LinearScale, LineController, LineElement, PointElement, Tooltip } from 'chart.js'
 import { api, errorMessage, useAuth } from '../auth.js'
-import { Button, ErrorMessage, Loading } from '../components.js'
-import { ChartBox, Form, Layout, Metric, Panel, Row, TableBox } from './Monitor.styles.js'
+import { Button, ErrorMessage } from '../components.js'
+import { demoPreparing, isTemporaryReadError, readDemo } from '../demo-read.js'
+import { Icon, type IconName } from '../Icon.js'
+import { DashboardData } from './DashboardData.js'
+import { HowItWorks, MonitorTour } from './MonitorGuide.js'
+import { date, type Service, type Snapshot } from './monitor-data.js'
+import { Form, Hero, Layout, Panel, Pill, Row, ServiceList, Shell, Sidebar, Top } from './Monitor.styles.js'
 
-type Service = { id: number; nome: string; estado: string; ativo: number; url?: string }
-type Sample = { nome: string; disponivel: number; latenciaMs: number; horario: string; codigoHttp: number | null }
-type Snapshot = {
-  services: Service[]
-  summary: { total: number; disponibilidade: number | string | null; latencia: number | string | null }
-  history: Sample[]
-  incidents: { id: number; nome: string; abertoEm: string; recuperadoEm: string | null }[]
-}
-const format = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
-const date = (value: string) => format.format(new Date(value))
-const states: Record<string, string> = { pendente: 'Pendente', disponivel: 'Disponível', indisponivel: 'Indisponível' }
-Chart.register(CategoryScale, LinearScale, LineController, LineElement, PointElement, Tooltip)
+const socketOrigin = import.meta.env.MODE === 'vercel' ? import.meta.env.VITE_SOCKET_ORIGIN : 'http://localhost:3006'
 
-function Latency({ history }: { history: Sample[] }) {
-  const canvas = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    if (!canvas.current || !history.length) return
-    const chart = new Chart(canvas.current, {
-      type: 'line',
-      data: { labels: history.map(sample => date(sample.horario)), datasets: [{
-        label: 'Latência (ms)', data: history.map(sample => sample.latenciaMs),
-        borderColor: '#15803d', pointRadius: 2,
-      }] },
-      options: { maintainAspectRatio: false, animation: false, scales: { y: { beginAtZero: true } } },
-    })
-    return () => chart.destroy()
-  }, [history])
-  return <ChartBox><canvas ref={canvas} role="img" aria-label="Latência das verificações em milissegundos. Valores na tabela de histórico." /></ChartBox>
-}
 
 export function Monitor({ demo = false }: { demo?: boolean }) {
   const { token, user, logout } = useAuth()
+  const [collapsed, setCollapsed] = useState(false)
+  const [tourOpen, setTourOpen] = useState(false)
+  const socketEnabled = Boolean(socketOrigin)
   const [snapshot, setSnapshot] = useState<Snapshot>()
   const [services, setServices] = useState<Service[]>([])
   const [demoUnavailable, setDemoUnavailable] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [online, setOnline] = useState(false)
+  const [socketStatus, setSocketStatus] = useState<'connecting' | 'live' | 'reconnecting'>('connecting')
   const [revision, setRevision] = useState(0)
   const [busy, setBusy] = useState(false)
   const admin = !demo && user?.papel === 'admin'
@@ -84,13 +63,13 @@ export function Monitor({ demo = false }: { demo?: boolean }) {
   }, [demo, revision])
   useEffect(() => {
     if (demo || !token) return
-    const origin = import.meta.env.MODE === 'vercel' ? import.meta.env.VITE_SOCKET_ORIGIN : 'http://localhost:3006'
-    if (!origin) return
-    const socket = io(origin, { transports: ['websocket'], auth: { token } })
-    socket.on('connect', () => { setOnline(true); setRevision(value => value + 1) })
-    socket.on('disconnect', () => setOnline(false))
+    if (!socketOrigin) return
+    const socket = io(socketOrigin, { transports: ['websocket'], auth: { token } })
+    socket.on('connect', () => { setSocketStatus('live'); setRevision(value => value + 1) })
+    socket.on('disconnect', () => setSocketStatus('reconnecting'))
+    socket.on('connect_error', () => setSocketStatus('reconnecting'))
     socket.on('monitor:alterado', () => setRevision(value => value + 1))
-    return () => { socket.removeAllListeners(); socket.disconnect(); setOnline(false) }
+    return () => { socket.removeAllListeners(); socket.disconnect() }
   }, [demo, token])
 
   async function change(path: string, method: 'POST' | 'PATCH', data: object) {
@@ -111,45 +90,85 @@ export function Monitor({ demo = false }: { demo?: boolean }) {
     if (await change('/servicos', 'POST', { nome: fields.get('nome'), url: fields.get('url') })) form.reset()
   }
 
-  return <Layout>
-    <Row><h1>{demo ? 'Demonstração' : 'Visão operacional'}</h1>
-      {demo ? <Link to="/login">Entrar</Link> : <>
-        <span role="status">{online ? 'Ao vivo' : 'Sem atualização ao vivo'}</span>
-        <Button onClick={() => setRevision(value => value + 1)}>Atualizar</Button>
-        <Button onClick={() => void logout().catch(error => setError(errorMessage(error)))}>Sair</Button>
-      </>}
-    </Row>
-    {demo && <p>Dados fictícios em modo somente leitura.</p>}
-    {error && <ErrorMessage>{error}</ErrorMessage>}
-    {notice && <p role="status">{notice}</p>}
-    {!snapshot && !error && !demoUnavailable && (demo ? <p role="status"><progress aria-label="Carregando demonstração" /> {demoPreparing}</p> : <Loading />)}
-    {demoUnavailable && <><ErrorMessage>A demonstração continua indisponível. Tente novamente em instantes.</ErrorMessage>
-      <Button onClick={() => setRevision(value => value + 1)}>Tentar novamente</Button></>}
-    {snapshot && <>
-      <Row>
-        <Metric>Disponibilidade<strong>{snapshot.summary.disponibilidade ?? '—'}{snapshot.summary.disponibilidade !== null && '%'}</strong>Últimas 24 horas</Metric>
-        <Metric>Latência média<strong>{snapshot.summary.latencia ?? '—'}{snapshot.summary.latencia !== null && ' ms'}</strong>Últimas 24 horas</Metric>
-        <Metric>Incidentes recentes em aberto<strong>{snapshot.incidents.filter(item => !item.recuperadoEm).length}</strong>Entre os 50 mais recentes</Metric>
-      </Row>
-      <Panel><h2>Serviços</h2>{snapshot.services.length ? <ul>{snapshot.services.map(item =>
-        <li key={item.id}>{item.nome} · {item.ativo ? states[item.estado] : 'Pausado'}</li>)}</ul> : <p>Nenhum serviço cadastrado.</p>}</Panel>
-      <Panel><h2>Latência recente</h2>{snapshot.history.length ? <Latency history={snapshot.history} /> : <p>Nenhuma verificação registrada.</p>}</Panel>
-      <Panel><h2>Histórico de verificações</h2><TableBox><table>
-        <thead><tr><th>Horário</th><th>Serviço</th><th>Estado</th><th>HTTP</th><th>Latência</th></tr></thead>
-        <tbody>{[...snapshot.history].reverse().map((item, index) => <tr key={index}>
-          <td>{date(item.horario)}</td><td>{item.nome}</td><td>{item.disponivel ? 'Disponível' : 'Indisponível'}</td>
-          <td>{item.codigoHttp ?? '—'}</td><td>{item.latenciaMs} ms</td>
-        </tr>)}</tbody>
-      </table></TableBox></Panel>
-      <Panel><h2>Incidentes e recuperação</h2>{snapshot.incidents.length ? <ul>{snapshot.incidents.map(item =>
-        <li key={item.id}>{item.nome} · {date(item.abertoEm)} · {item.recuperadoEm ? 'Recuperado em ' + date(item.recuperadoEm) : 'Em aberto'}</li>)}</ul> : <p>Nenhum incidente registrado.</p>}</Panel>
-    </>}
-    {admin && <Panel><h2>Administração de serviços</h2>
-      <Form onSubmit={create}><label>Nome<input name="nome" required minLength={2} maxLength={100} /></label>
-        <label>URL HTTPS autorizada<input name="url" type="url" required maxLength={500} /></label>
-        <Button disabled={busy}>Cadastrar</Button></Form>
-      {services.map(item => <Row key={item.id}><span>{item.nome} · {item.url}</span>
-        <Button disabled={busy} onClick={() => void change('/servicos/' + item.id, 'PATCH', { ativo: !item.ativo })}>{item.ativo ? 'Pausar' : 'Reativar'}</Button></Row>)}
-    </Panel>}
-  </Layout>
+  const links: { icon: IconName; label: string; target: string }[] = [
+    { icon: 'dashboard', label: 'Visão geral', target: 'overview' },
+    { icon: 'server', label: 'Serviços', target: 'services' },
+    { icon: 'alert', label: 'Incidentes', target: 'incidents' },
+    { icon: 'history', label: 'Histórico', target: 'history' },
+  ]
+  if (admin) links.push({ icon: 'settings', label: 'Administração', target: 'admin' })
+  links.push({ icon: 'book', label: 'Como funciona', target: 'how' })
+  const lastCheck = snapshot?.history.at(-1)
+  const online = socketStatus === 'live'
+  const connecting = socketStatus === 'connecting' ? 'Conectando' : 'Reconectando'
+  const connection = demo ? 'Dados fictícios' : online ? 'Ao vivo' : socketEnabled ? connecting : 'Atualização manual'
+
+  return <Shell>
+    <a className="skip" href="#overview">Pular para o painel</a>
+    <Sidebar data-collapsed={collapsed}>
+      <div className="side-inner">
+        <div className="side-heading">
+          <Icon name="pulse" size={23} /><strong className="side-text">DevOps Monitor</strong>
+          <Button type="button" aria-expanded={!collapsed} aria-controls="monitor-nav"
+            aria-label={collapsed ? 'Expandir navegação' : 'Recolher navegação'}
+            onClick={() => setCollapsed(!collapsed)}><Icon name="menu" size={18} /></Button>
+        </div>
+        <nav id="monitor-nav" aria-label="Painel de monitoramento">
+          {links.filter(link => snapshot || !['services', 'incidents', 'history'].includes(link.target)).map(({ icon, label, target }) => <a key={target} href={'#' + target} aria-label={label}
+            title={label}><Icon name={icon} size={17} /><span className="side-text">{label}</span></a>)}
+        </nav>
+      </div>
+    </Sidebar>
+    <Layout>
+      <Top>
+        <span className="location">DevOps Monitor / {demo ? 'Demonstração' : 'Operação'}</span>
+        <Row>
+          <Pill role="status" $tone={demo ? 'info' : online ? 'healthy' : 'warning'}>
+            <Icon name="wave" size={15} />{connection}
+          </Pill>
+          {demo ? <Link to="/login">Acesso operacional</Link> : <>
+            <Button type="button" onClick={() => setRevision(value => value + 1)}><Icon name="refresh" size={16} /> Atualizar</Button>
+            <Button type="button" onClick={() => void logout().catch(error => setError(errorMessage(error)))}>
+              <Icon name="exit" size={16} /> Sair
+            </Button>
+          </>}
+        </Row>
+      </Top>
+      <Hero id="overview" tabIndex={-1}>
+        <div>
+          <small><Icon name="pulse" size={16} /> {demo ? 'AMBIENTE DE DEMONSTRAÇÃO' : 'MONITORAMENTO DE INFRAESTRUTURA'}</small>
+          <h1>Central de operações</h1>
+          <p>{demo ? 'Explore o painel com dados fictícios em modo somente leitura.' : 'Acompanhe a saúde dos serviços, o tempo de resposta e os incidentes.'}</p>
+          <p>{lastCheck ? <>Última verificação registrada <time dateTime={lastCheck.horario}>{date(lastCheck.horario)}</time></> : 'Sem verificação registrada.'}</p>
+        </div>
+        {snapshot && <Button type="button" onClick={() => setTourOpen(true)}><Icon name="play" size={16} /> Conheça o sistema</Button>}
+      </Hero>
+      {error && <ErrorMessage>{error}</ErrorMessage>}
+      {notice && <p role="status">{notice}</p>}
+      {!snapshot && !error && !demoUnavailable && <Panel><p role="status">
+        <progress aria-label="Carregando painel" /> {demo ? demoPreparing : 'Carregando os dados de monitoramento…'}
+      </p></Panel>}
+      {demoUnavailable && <Panel>
+        <ErrorMessage>A demonstração continua indisponível. Tente novamente em instantes.</ErrorMessage>
+        <Button type="button" onClick={() => setRevision(value => value + 1)}>Tentar novamente</Button>
+      </Panel>}
+      {snapshot && <DashboardData snapshot={snapshot} />}
+      {admin && <Panel id="admin" tabIndex={-1}>
+        <div className="panel-heading"><span className="tile"><Icon name="settings" /></span><h2>Administração de serviços</h2></div>
+        <Form onSubmit={create}>
+          <label>Nome<input name="nome" required minLength={2} maxLength={100} /></label>
+          <label>URL HTTPS autorizada<input name="url" type="url" required maxLength={500} /></label>
+          <Button disabled={busy}>Cadastrar</Button>
+        </Form>
+        <ServiceList>{services.map(item => <li key={item.id}><Row>
+          <span>{item.nome} · {item.url}</span>
+          <Button type="button" disabled={busy} onClick={() => void change('/servicos/' + item.id, 'PATCH', { ativo: !item.ativo })}>
+            {item.ativo ? 'Pausar' : 'Reativar'}
+          </Button>
+        </Row></li>)}</ServiceList>
+      </Panel>}
+      <HowItWorks />
+      {tourOpen && <MonitorTour close={() => setTourOpen(false)} />}
+    </Layout>
+  </Shell>
 }
