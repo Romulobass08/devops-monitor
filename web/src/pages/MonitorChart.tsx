@@ -12,15 +12,35 @@ export default function MonitorChart({ history, mode }: { history: Sample[]; mod
   useEffect(() => {
     if (!canvas.current || !history.length) return
     const color = availability ? '#49d5bc' : '#D3B48A'
+    const daily = history.length > 100
+    const units = new Map<string, { count: number; total: number }>()
+    const points = history.map(sample => ({
+      title: sample.nome + ' · ' + date(sample.horario),
+      label: date(sample.horario),
+      value: availability ? Number(Boolean(sample.disponivel)) * 100 : sample.latenciaMs,
+    }))
+    if (daily) {
+      for (const [index, sample] of history.entries()) {
+        const day = sample.horario.slice(0, 10)
+        const group = units.get(day) ?? { count: 0, total: 0 }
+        group.count++
+        group.total += points[index].value
+        units.set(day, group)
+      }
+    }
+    const series = daily ? [...units].map(([day, group]) => {
+      const label = day.split('-').reverse().join('/')
+      return { label, title: label + ' · ' + group.count + ' verificações (UTC)', value: group.total / group.count }
+    }) : points
     const chart = new Chart(canvas.current, {
       type: 'line',
       data: {
-        labels: history.map(sample => date(sample.horario)),
+        labels: series.map(item => item.label),
         datasets: [{
-          data: history.map(sample => availability ? Number(Boolean(sample.disponivel)) * 100 : sample.latenciaMs),
+          data: series.map(item => item.value),
           borderColor: color, backgroundColor: color + '24', fill: true, borderWidth: 2,
           pointRadius: history.length === 1 ? 4 : 0, pointHitRadius: 12,
-          stepped: availability, tension: 0,
+          stepped: availability && !daily, tension: 0,
         }],
       },
       options: {
@@ -29,11 +49,9 @@ export default function MonitorChart({ history, mode }: { history: Sample[]; mod
         plugins: {
           tooltip: {
             callbacks: {
-              title: items => {
-                const sample = history[items[0].dataIndex]
-                return sample.nome + ' · ' + date(sample.horario)
-              },
-              label: item => availability ? (item.parsed.y ? 'Disponível' : 'Indisponível') : item.parsed.y + ' ms',
+              title: items => series[items[0].dataIndex].title,
+              label: item => daily ? (item.parsed.y ?? 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + (availability ? '%' : ' ms')
+                : availability ? (item.parsed.y ? 'Disponível' : 'Indisponível') : item.parsed.y + ' ms',
             },
           },
         },
@@ -41,7 +59,7 @@ export default function MonitorChart({ history, mode }: { history: Sample[]; mod
           x: { ticks: { color: '#C9BBAA', autoSkip: true, maxTicksLimit: 5, maxRotation: 0 }, grid: { display: false } },
           y: {
             beginAtZero: true, max: availability ? 100 : undefined,
-            ticks: { color: '#C9BBAA', stepSize: availability ? 100 : undefined, callback: value => value + (availability ? '%' : ' ms') },
+            ticks: { color: '#C9BBAA', stepSize: availability ? (daily ? 25 : 100) : undefined, callback: value => value + (availability ? '%' : ' ms') },
             grid: { color: '#45382D' },
           },
         },
@@ -52,5 +70,5 @@ export default function MonitorChart({ history, mode }: { history: Sample[]; mod
 
   if (!history.length) return <p>Nenhuma verificação registrada.</p>
   return <ChartBox><canvas ref={canvas} role="img"
-    aria-label={(availability ? 'Disponibilidade' : 'Tempo de resposta') + ' por verificação. Os valores também estão na tabela de histórico.'} /></ChartBox>
+    aria-label={(availability ? 'Disponibilidade' : 'Tempo de resposta') + (history.length > 100 ? ' por dia em UTC.' : ' por verificação.') + ' Os valores individuais estão na tabela de histórico.'} /></ChartBox>
 }

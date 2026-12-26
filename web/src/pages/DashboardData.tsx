@@ -1,11 +1,16 @@
 import { Icon, type IconName } from '../Icon.js'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { date, metricValue, recentSamples, serviceHealth, type Snapshot } from './monitor-data.js'
 import { Columns, Metric, Metrics, Panel, Pill, Row, ServiceList, TableBox, Timeline } from './Monitor.styles.js'
 
 const MonitorChart = lazy(() => import('./MonitorChart.js'))
 
 export function DashboardData({ snapshot }: { snapshot: Snapshot }) {
+  const [historyPage, setHistoryPage] = useState(1)
+  const pageSize = 40
+  const maxPage = Math.max(1, Math.ceil(snapshot.history.length / pageSize))
+  const page = Math.min(historyPage, maxPage)
+  const recent = [...snapshot.history].reverse().slice((page - 1) * pageSize, page * pageSize)
   const metrics: { icon: IconName; title: string; value: string | number; scope: string; tone?: string }[] = [
     { icon: 'pulse', title: 'Disponibilidade geral', value: metricValue(snapshot.summary.disponibilidade, '%'), scope: 'Últimas 24 horas' },
     { icon: 'check', title: 'Serviços online', tone: 'healthy', value: snapshot.services.filter(item => serviceHealth(item).tone === 'healthy').length, scope: 'Entre os serviços listados' },
@@ -30,13 +35,13 @@ export function DashboardData({ snapshot }: { snapshot: Snapshot }) {
     <Columns>
       <Panel aria-labelledby="availability-title">
         <div className="panel-heading"><span className="tile"><Icon name="pulse" /></span>
-          <div><h2 id="availability-title">Disponibilidade por verificação</h2><p>100% indica resposta disponível. 0% indica falha.</p></div>
+          <div><h2 id="availability-title">Disponibilidade</h2><p>{snapshot.history.length > 100 ? 'Percentual de respostas disponíveis por dia (UTC).' : '100% indica resposta disponível. 0% indica falha.'}</p></div>
         </div>
         <Suspense fallback={<p role="status">Carregando gráfico…</p>}><MonitorChart history={snapshot.history} mode="availability" /></Suspense>
       </Panel>
       <Panel aria-labelledby="latency-title">
         <div className="panel-heading"><span className="tile"><Icon name="clock" /></span>
-          <div><h2 id="latency-title">Tempo de resposta</h2><p>Latência das verificações recentes, em milissegundos.</p></div>
+          <div><h2 id="latency-title">Tempo de resposta</h2><p>{snapshot.history.length > 100 ? 'Latência média por dia (UTC), em milissegundos.' : 'Latência das verificações recentes, em milissegundos.'}</p></div>
         </div>
         <Suspense fallback={<p role="status">Carregando gráfico…</p>}><MonitorChart history={snapshot.history} mode="latency" /></Suspense>
       </Panel>
@@ -85,13 +90,15 @@ export function DashboardData({ snapshot }: { snapshot: Snapshot }) {
         <table>
           <thead><tr><th scope="col">Horário</th><th scope="col">Serviço</th><th scope="col">Estado</th>
             <th scope="col">HTTP</th><th scope="col">Latência</th></tr></thead>
-          <tbody>{[...snapshot.history].reverse().map((item, index) => <tr key={index}>
+          <tbody>{recent.map((item, index) => <tr key={index}>
             <td><time dateTime={item.horario}>{date(item.horario)}</time></td><td>{item.nome}</td>
             <td><Pill $tone={item.disponivel ? 'healthy' : 'danger'}>{item.disponivel ? 'Disponível' : 'Indisponível'}</Pill></td>
             <td>{item.codigoHttp ?? '—'}</td><td>{item.latenciaMs} ms</td>
           </tr>)}</tbody>
         </table>
       </TableBox> : <p>Nenhuma verificação registrada.</p>}
+      {maxPage > 1 && <Row><button type="button" disabled={page === 1} onClick={() => setHistoryPage(page - 1)}>Anterior</button>
+        <span>Página {page} de {maxPage}</span><button type="button" disabled={page === maxPage} onClick={() => setHistoryPage(page + 1)}>Próxima</button></Row>}
     </Panel>
   </>
 }

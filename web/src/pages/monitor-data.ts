@@ -22,6 +22,7 @@ export function serviceHealth(service: Service) {
   if (!service.ativo) return { label: 'Pausado', tone: 'neutral' }
   if (service.estado === 'disponivel') return { label: 'Disponível', tone: 'healthy' }
   if (service.estado === 'indisponivel') return { label: 'Indisponível', tone: 'danger' }
+  if (service.estado === 'degradado') return { label: 'Degradado', tone: 'warning' }
   return { label: 'Aguardando verificação', tone: 'warning' }
 }
 

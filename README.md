@@ -54,3 +54,9 @@ A visão operacional e a demonstração usam o mesmo layout NOC escuro. Disponib
 Abra **Conheça o sistema** para uma visita guiada pelos indicadores, serviços e incidentes. Em **Como funciona**, a explicação separa os componentes operacionais do snapshot fictício. A simulação de queda e recuperação executa apenas mudanças de estado no navegador, sem escrever na API ou disparar sondagens.
 
 A demo em `/demo` usa a recuperação progressiva já aplicada às leituras públicas. O acesso operacional em `/dashboard` usa a sessão existente, sinaliza o estado do Socket.IO e mantém os controles administrativos restritos.
+
+## Vitrine local ampliada
+
+A demonstração usa 12 serviços, 1.440 verificações em 30 dias e 25 incidentes fictícios. As séries extensas são agrupadas por dia em UTC e a tabela conserva as amostras individuais. Para a avaliação integrada use apenas o frontend Docker na porta 5179, com publicação no loopback IPv4. Evite manter um segundo Vite na mesma porta por IPv6.
+
+O inicializador consolidado está em [Start-PortfolioLocal.ps1](../documentacao/Start-PortfolioLocal.ps1).
