@@ -1,3 +1,4 @@
+import { demoPreparing, isTemporaryReadError, readDemo } from '../demo-read.js'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { io } from 'socket.io-client'
@@ -40,6 +41,7 @@ export function Monitor({ demo = false }: { demo?: boolean }) {
   const { token, user, logout } = useAuth()
   const [snapshot, setSnapshot] = useState<Snapshot>()
   const [services, setServices] = useState<Service[]>([])
+  const [demoUnavailable, setDemoUnavailable] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [online, setOnline] = useState(false)
@@ -47,10 +49,10 @@ export function Monitor({ demo = false }: { demo?: boolean }) {
   const [busy, setBusy] = useState(false)
   const admin = !demo && user?.papel === 'admin'
   useEffect(() => {
-    if (!demo && !token) return
+    if (demo || !token) return
     const controller = new AbortController()
-    const headers = demo ? undefined : { Authorization: 'Bearer ' + token }
-    void api.get<{ resultado: Snapshot[] }>(demo ? '/demo' : '/monitor', { signal: controller.signal, headers })
+    const headers = { Authorization: 'Bearer ' + token }
+    void api.get<{ resultado: Snapshot[] }>('/monitor', { signal: controller.signal, headers })
       .then(result => { setSnapshot(result.data.resultado[0]); setError('') })
       .catch(error => { if (!controller.signal.aborted) setError(errorMessage(error)) })
     if (admin) {
@@ -60,6 +62,26 @@ export function Monitor({ demo = false }: { demo?: boolean }) {
     }
     return () => controller.abort()
   }, [demo, token, admin, revision])
+  useEffect(() => {
+    if (!demo) return
+    const controller = new AbortController()
+    setDemoUnavailable(false)
+    setError('')
+    void readDemo<{ status: boolean; resultado: Snapshot[] }>(api, '/demo', controller.signal)
+      .then(data => {
+        if (controller.signal.aborted) return
+        const result = data?.resultado?.[0]
+        if (data?.status === true && result?.summary && Array.isArray(result.services) &&
+            Array.isArray(result.history) && Array.isArray(result.incidents)) setSnapshot(result)
+        else setError('Não foi possível confirmar a configuração da demonstração.')
+      })
+      .catch(failure => {
+        if (controller.signal.aborted) return
+        if (isTemporaryReadError(failure)) setDemoUnavailable(true)
+        else setError('Não foi possível confirmar a configuração da demonstração.')
+      })
+    return () => controller.abort()
+  }, [demo, revision])
   useEffect(() => {
     if (demo || !token) return
     const origin = import.meta.env.MODE === 'vercel' ? import.meta.env.VITE_SOCKET_ORIGIN : 'http://localhost:3006'
@@ -100,7 +122,9 @@ export function Monitor({ demo = false }: { demo?: boolean }) {
     {demo && <p>Dados fictícios em modo somente leitura.</p>}
     {error && <ErrorMessage>{error}</ErrorMessage>}
     {notice && <p role="status">{notice}</p>}
-    {!snapshot && !error && <Loading />}
+    {!snapshot && !error && !demoUnavailable && (demo ? <p role="status"><progress aria-label="Carregando demonstração" /> {demoPreparing}</p> : <Loading />)}
+    {demoUnavailable && <><ErrorMessage>A demonstração continua indisponível. Tente novamente em instantes.</ErrorMessage>
+      <Button onClick={() => setRevision(value => value + 1)}>Tentar novamente</Button></>}
     {snapshot && <>
       <Row>
         <Metric>Disponibilidade<strong>{snapshot.summary.disponibilidade ?? '—'}{snapshot.summary.disponibilidade !== null && '%'}</strong>Últimas 24 horas</Metric>

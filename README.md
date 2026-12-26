@@ -40,3 +40,9 @@ npm run test:integration
 Mantenha o agendador desligado nos testes. A integração grava resultados simulados no MySQL local e verifica API, permissões, incidentes e Socket.IO. O GitHub Actions monta sua própria pilha isolada.
 
 [Arquitetura](docs/ARCHITECTURE.md) · [Publicação](docs/DEPLOYMENT.md) · [Solução de problemas](docs/TROUBLESHOOTING.md) · [Estudo](docs/STUDY-GUIDE.md)
+
+## Demonstração e publicação
+
+A rota `/demo` mostra dados fictícios em modo somente leitura. Durante a inicialização, o frontend faz até seis tentativas de leitura e oferece **Tentar novamente** após uma indisponibilidade persistente. A demonstração não exige Redis, cadastro nem agendador ativo. O agendador fica desligado no perfil público.
+
+O manifesto `publication.json` integra o projeto ao provisionador central. A publicação requer um projeto Vercel Hobby vinculado, cotas confirmadas, acesso ao cofre DPAPI e CI aprovado. [Roteiro](docs/DEPLOYMENT.md)

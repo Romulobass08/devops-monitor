@@ -86,12 +86,11 @@ function AccessForm({ signup = false }: { signup?: boolean }) {
   const location = useLocation()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  if (auth.loading) return <SessionStatus />
   if (auth.user) return <Navigate to="/dashboard" replace />
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy) return
+    if (busy || auth.loading) return
     const fields = new FormData(event.currentTarget)
     const credentials = { email: String(fields.get('email')), senha: String(fields.get('senha')) }
     if (new TextEncoder().encode(credentials.senha).length > 72) {
@@ -124,14 +123,14 @@ function AccessForm({ signup = false }: { signup?: boolean }) {
       <FormCard>
         <h1>{signup ? 'Criar conta' : 'Entrar'}</h1>
         {!signup && location.state?.registered && <p role="status">Conta criada. Entre para continuar.</p>}
-        {(error || auth.restoreError) && <ErrorMessage>{error || auth.restoreError}</ErrorMessage>}
+        {error && <ErrorMessage>{error}</ErrorMessage>}
         <Form onSubmit={submit} aria-busy={busy}>
           {signup && <Input label="Nome" name="nome" autoComplete="name" minLength={2} maxLength={100} required />}
           <Input label="E-mail" name="email" type="email" autoComplete="email" maxLength={254} required />
           <Input label="Senha" name="senha" type="password" autoComplete={signup ? 'new-password' : 'current-password'}
             minLength={12} maxLength={72} required aria-describedby={signup ? 'password-help' : undefined} />
           {signup && <Muted id="password-help">Use pelo menos 12 caracteres e até 72 bytes.</Muted>}
-          <Button type="submit" disabled={busy}>{busy ? 'Aguarde…' : signup ? 'Criar conta' : 'Entrar'}</Button>
+          <Button type="submit" disabled={busy || auth.loading}>{busy ? 'Aguarde…' : signup ? 'Criar conta' : 'Entrar'}</Button>
         </Form>
         {signup && <p>Já tem conta? <Link to="/login">Entrar</Link></p>}
         {!signup && <p><Link to="/demo">Experimentar demonstração</Link></p>}
@@ -156,7 +155,7 @@ function App() {
           <Header><Link to="/">DevOps Monitor</Link></Header>
           <Main>
             <Routes>
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/" element={<Navigate to="/login" replace />} />
               <Route path="/demo" element={<Monitor key="demo" demo />} />
               <Route path="/login" element={<AccessForm key="login" />} />
               <Route path="/cadastro" element={showSignup ? <AccessForm key="signup" signup /> : <Navigate to="/login" replace />} />

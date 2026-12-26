@@ -1,0 +1,25 @@
+{
+  "name": "DevOpsMonitor",
+  "repository": "https://github.com/Romulobass08/devops-monitor",
+  "serviceName": "devops-monitor-api",
+  "schema": "devops_monitor",
+  "localPorts": {
+    "web": 5179,
+    "api": 3006,
+    "mysql": 3313
+  },
+  "tlsHost": "gateway01.us-west-2.prod.aws.tidbcloud.com",
+  "tlsPort": 4000,
+  "caFile": "C:/Projetos/Certificados/TiDB/isrgrootx1.pem",
+  "webSocket": true,
+  "migratorSuffix": "dvm_migrator",
+  "apiSuffix": "dvm_api",
+  "apiGrants": {
+    "TblUsuario": "SELECT",
+    "TblSessao": "SELECT, INSERT, UPDATE, DELETE",
+    "TblSessaoTokenAnterior": "SELECT, INSERT",
+    "TblServico": "SELECT, INSERT, UPDATE",
+    "TblVerificacao": "SELECT, INSERT",
+    "TblIncidente": "SELECT, INSERT, UPDATE"
+  }
+}
