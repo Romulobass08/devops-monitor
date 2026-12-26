@@ -26,10 +26,9 @@ type Auth = {
   restoreError: string | null
   restore: () => Promise<void>
   login: (data: Credentials) => Promise<void>
-  register: (data: Credentials & { nome: string }) => Promise<void>
   logout: () => Promise<void>
 }
-const AuthContext = createContext<Auth | undefined>(undefined)
+export const AuthContext = createContext<Auth | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
@@ -94,7 +93,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider value={{
       user, token, loading, restoreError, restore, logout,
       login: data => updateSession('login', data),
-      register: async data => { await api.post('/auth/register', data) },
     }}>
       {children}
     </AuthContext.Provider>

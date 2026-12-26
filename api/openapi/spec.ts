@@ -6,7 +6,6 @@ export const spec = {
   components: { securitySchemes: { bearer: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } } },
   paths: {
     '/health': { get: { summary: 'Saúde da API e do banco', responses: { 200: ok, 503: { description: 'Banco indisponível' } } } },
-    '/demo': { get: { summary: 'Painel público com dados fictícios', responses: { 200: ok } } },
     '/auth/login': { post: { summary: 'Sessão com e-mail e senha', requestBody: {
       required: true, content: { 'application/json': { schema: { type: 'object', required: ['email', 'senha'],
         properties: { email: { type: 'string', format: 'email' }, senha: { type: 'string', format: 'password' } } } } },

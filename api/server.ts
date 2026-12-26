@@ -98,7 +98,7 @@ async function changed() {
 
 const app = createApp(auth, {
   secret: env.JWT_SECRET, origins, secureCookie: env.COOKIE_SECURE === 'true',
-  registrationEnabled: !production,
+  registrationEnabled: false,
   monitor: { store, allowed, dashboard, changed },
 })
 const server = createServer(app)

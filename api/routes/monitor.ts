@@ -3,7 +3,6 @@ import { z } from 'zod'
 import type { MonitorStore } from '../database/monitor.js'
 import { authorizedUrl } from '../services/probe.js'
 import { diagnosticCode } from '../diagnostics.js'
-import { demo } from './demo.js'
 
 export function monitorRouter(config: {
   store: MonitorStore; allowed: ReadonlySet<string>; admin: RequestHandler; origin: RequestHandler
@@ -11,9 +10,6 @@ export function monitorRouter(config: {
 }) {
   const router = Router()
   const id = z.coerce.number().int().positive().max(4_294_967_295)
-  router.get('/demo', (_req, res) => {
-    res.json({ status: true, mensagem: 'Dados fictícios.', resultado: [demo] })
-  })
   router.get('/monitor', config.authenticate, async (_req, res) => {
     res.json({ status: true, mensagem: 'Indicadores carregados.', resultado: [await config.dashboard()] })
   })

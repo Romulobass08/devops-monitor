@@ -1,9 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useContext, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { io } from 'socket.io-client'
-import { api, errorMessage, useAuth } from '../auth.js'
+import { api, AuthContext, errorMessage } from '../auth.js'
 import { Button, ErrorMessage } from '../components.js'
-import { demoPreparing, isTemporaryReadError, readDemo } from '../demo-read.js'
+import { demo as demoSnapshot } from './demo-fixture.js'
 import { Icon, type IconName } from '../Icon.js'
 import { DashboardData } from './DashboardData.js'
 import { HowItWorks, MonitorTour } from './MonitorGuide.js'
@@ -14,13 +14,13 @@ const socketOrigin = import.meta.env.MODE === 'vercel' ? import.meta.env.VITE_SO
 
 
 export function Monitor({ demo = false }: { demo?: boolean }) {
-  const { token, user, logout } = useAuth()
+  const auth = useContext(AuthContext)
+  const { token, user } = auth ?? {}
   const [collapsed, setCollapsed] = useState(false)
   const [tourOpen, setTourOpen] = useState(false)
   const socketEnabled = Boolean(socketOrigin)
-  const [snapshot, setSnapshot] = useState<Snapshot>()
+  const [snapshot, setSnapshot] = useState<Snapshot | undefined>(demo ? demoSnapshot : undefined)
   const [services, setServices] = useState<Service[]>([])
-  const [demoUnavailable, setDemoUnavailable] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [socketStatus, setSocketStatus] = useState<'connecting' | 'live' | 'reconnecting'>('connecting')
@@ -41,26 +41,6 @@ export function Monitor({ demo = false }: { demo?: boolean }) {
     }
     return () => controller.abort()
   }, [demo, token, admin, revision])
-  useEffect(() => {
-    if (!demo) return
-    const controller = new AbortController()
-    setDemoUnavailable(false)
-    setError('')
-    void readDemo<{ status: boolean; resultado: Snapshot[] }>(api, '/demo', controller.signal)
-      .then(data => {
-        if (controller.signal.aborted) return
-        const result = data?.resultado?.[0]
-        if (data?.status === true && result?.summary && Array.isArray(result.services) &&
-            Array.isArray(result.history) && Array.isArray(result.incidents)) setSnapshot(result)
-        else setError('Não foi possível confirmar a configuração da demonstração.')
-      })
-      .catch(failure => {
-        if (controller.signal.aborted) return
-        if (isTemporaryReadError(failure)) setDemoUnavailable(true)
-        else setError('Não foi possível confirmar a configuração da demonstração.')
-      })
-    return () => controller.abort()
-  }, [demo, revision])
   useEffect(() => {
     if (demo || !token) return
     if (!socketOrigin) return
@@ -128,7 +108,7 @@ export function Monitor({ demo = false }: { demo?: boolean }) {
           </Pill>
           {demo ? <Link to="/login">Acesso operacional</Link> : <>
             <Button type="button" onClick={() => setRevision(value => value + 1)}><Icon name="refresh" size={16} /> Atualizar</Button>
-            <Button type="button" onClick={() => void logout().catch(error => setError(errorMessage(error)))}>
+            <Button type="button" onClick={() => void auth?.logout().catch(error => setError(errorMessage(error)))}>
               <Icon name="exit" size={16} /> Sair
             </Button>
           </>}
@@ -138,20 +118,16 @@ export function Monitor({ demo = false }: { demo?: boolean }) {
         <div>
           <small><Icon name="pulse" size={16} /> {demo ? 'AMBIENTE DE DEMONSTRAÇÃO' : 'MONITORAMENTO DE INFRAESTRUTURA'}</small>
           <h1>Central de operações</h1>
-          <p>{demo ? 'Explore o painel com dados fictícios em modo somente leitura.' : 'Acompanhe a saúde dos serviços, o tempo de resposta e os incidentes.'}</p>
+          <p>{demo ? 'Explore o painel com dados fictícios e simulação no navegador.' : 'Acompanhe a saúde dos serviços, o tempo de resposta e os incidentes.'}</p>
           <p>{lastCheck ? <>Última verificação registrada <time dateTime={lastCheck.horario}>{date(lastCheck.horario)}</time></> : 'Sem verificação registrada.'}</p>
         </div>
         {snapshot && <Button type="button" onClick={() => setTourOpen(true)}><Icon name="play" size={16} /> Conheça o sistema</Button>}
       </Hero>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {notice && <p role="status">{notice}</p>}
-      {!snapshot && !error && !demoUnavailable && <Panel><p role="status">
-        <progress aria-label="Carregando painel" /> {demo ? demoPreparing : 'Carregando os dados de monitoramento…'}
+      {!snapshot && !error && <Panel><p role="status">
+        <progress aria-label="Carregando painel" /> Carregando os dados de monitoramento…
       </p></Panel>}
-      {demoUnavailable && <Panel>
-        <ErrorMessage>A demonstração continua indisponível. Tente novamente em instantes.</ErrorMessage>
-        <Button type="button" onClick={() => setRevision(value => value + 1)}>Tentar novamente</Button>
-      </Panel>}
       {snapshot && <DashboardData snapshot={snapshot} />}
       {admin && <Panel id="admin" tabIndex={-1}>
         <div className="panel-heading"><span className="tile"><Icon name="settings" /></span><h2>Administração de serviços</h2></div>

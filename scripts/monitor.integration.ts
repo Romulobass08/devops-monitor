@@ -31,8 +31,8 @@ test('HTTP, MySQL, incidentes e Socket.IO no ambiente local isolado', async () =
   }
   try {
     const demo = await send('demo')
-    assert.equal(demo.status, 200)
-    assert.equal((await demo.json()).resultado[0].services[0].nome, 'Portal do cliente')
+    assert.equal(demo.status, 404)
+    assert.equal((await send('auth/register', 'POST', {})).status, 403)
     assert.equal((await send('monitor')).status, 401)
     for (const line of credentials) {
       const [email, senha] = line.split('\t')
