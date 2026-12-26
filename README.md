@@ -2,6 +2,10 @@
 
 Painel responsivo de disponibilidade, latência e incidentes. O administrador cadastra destinos autorizados e pode pausar ou reativar serviços. O histórico operacional exige sessão. A demonstração pública usa dados fictícios e não consulta o banco operacional.
 
+## Demonstração pública
+
+Abra a [demonstração pública](https://devops-monitor-romulobass08.vercel.app/demo). Explore 12 serviços, histórico e incidentes fictícios. Simule indisponibilidade e recuperação em **Como funciona**. A vitrine funciona inteiramente no navegador, sem consumir a API operacional. A [área particular](https://devops-monitor-romulobass08.vercel.app/login) exige sessão e não oferece cadastro.
+
 ## Executar localmente
 
 Requisitos: Node.js 24, Docker Compose e OpenSSL. Na raiz do projeto, execute:
@@ -43,7 +47,7 @@ Mantenha o agendador desligado nos testes. A integração grava resultados simul
 
 ## Demonstração e publicação
 
-A rota `/demo` mostra dados fictícios em modo somente leitura. Durante a inicialização, o frontend faz até seis tentativas de leitura e oferece **Tentar novamente** após uma indisponibilidade persistente. A demonstração não exige Redis, cadastro nem agendador ativo. O agendador fica desligado no perfil público.
+A rota `/demo` usa dados versionados no frontend e oferece simulação interativa em memória. O agendador fica desligado enquanto não houver destinos de produção autorizados.
 
 O manifesto `publication.json` integra o projeto ao provisionador central. A publicação requer um projeto Vercel Hobby vinculado, cotas confirmadas, acesso ao cofre DPAPI e CI aprovado. [Roteiro](docs/DEPLOYMENT.md)
 
@@ -53,7 +57,7 @@ A visão operacional e a demonstração usam o mesmo layout NOC escuro. Disponib
 
 Abra **Conheça o sistema** para uma visita guiada pelos indicadores, serviços e incidentes. Em **Como funciona**, a explicação separa os componentes operacionais do snapshot fictício. A simulação de queda e recuperação executa apenas mudanças de estado no navegador, sem escrever na API ou disparar sondagens.
 
-A demo em `/demo` usa a recuperação progressiva já aplicada às leituras públicas. O acesso operacional em `/dashboard` usa a sessão existente, sinaliza o estado do Socket.IO e mantém os controles administrativos restritos.
+O acesso operacional em `/dashboard` usa a sessão existente, sinaliza o estado do Socket.IO e mantém os controles administrativos restritos.
 
 ## Vitrine local ampliada
 
